@@ -38,6 +38,8 @@ const _paths = {
   'mic': "<path d='M12 3a3 3 0 00-3 3v6a3 3 0 006 0V6a3 3 0 00-3-3z'/><path d='M6 11a6 6 0 0012 0M12 17v4'/>",
   'spark': "<path d='M12 3l1.4 4.6L18 9l-4.6 1.4L12 15l-1.4-4.6L6 9l4.6-1.4z'/><path d='M18 14l.7 2.1L21 17l-2.3.7L18 20l-.7-2.3L15 17l2.3-.9z'/>",
   'back': "<path d='M15 6l-6 6 6 6'/>",
+  'send': "<path d='M12 19V5M6 11l6-6 6 6'/>",
+  'speaker': "<path d='M4 10v4h3l5 4V6L7 10z'/><path d='M16 9a4 4 0 010 6'/><path d='M18 7a7 7 0 010 10'/>",
 };
 
 class LoopIcon extends StatelessWidget {
