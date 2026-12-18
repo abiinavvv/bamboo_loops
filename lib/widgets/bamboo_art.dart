@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../theme/app_theme.dart';
+
 const _palettes = [
   ['#d9f0c4', '#7cc060', '#2e7d4b'],
   ['#fde9c0', '#e2a94b', '#7a8f3a'],
@@ -59,16 +61,79 @@ class BambooArt extends StatelessWidget {
 }
 
 class ArtOrPhoto extends StatelessWidget {
-  const ArtOrPhoto({required this.seed, this.photo, super.key});
+  const ArtOrPhoto({required this.seed, this.photo, this.asset, super.key});
 
   final int seed;
   final Uint8List? photo;
+  final String? asset;
 
   @override
   Widget build(BuildContext context) {
     if (photo != null) {
-      return Image.memory(photo!, fit: BoxFit.cover, width: double.infinity, height: double.infinity, gaplessPlayback: true);
+      return Image.memory(
+        photo!,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+        gaplessPlayback: true,
+      );
+    }
+    if (asset != null && asset!.isNotEmpty) {
+      return LoadingImage(
+        asset: asset!,
+        width: double.infinity,
+        height: double.infinity,
+        fallback: BambooArt(seed: seed),
+      );
     }
     return BambooArt(seed: seed);
+  }
+}
+
+/// A bundled photo that shows a soft placeholder until it has decoded, then
+/// fades in. If the file can't be read, [fallback] (or the placeholder) stays.
+class LoadingImage extends StatelessWidget {
+  const LoadingImage({required this.asset, this.width, this.height, this.fit = BoxFit.cover, this.fallback, super.key});
+
+  final String asset;
+  final double? width;
+  final double? height;
+  final BoxFit fit;
+  final Widget? fallback;
+
+  @override
+  Widget build(BuildContext context) {
+    final placeholder = SizedBox(
+      width: width,
+      height: height,
+      child: ColoredBox(color: BambooColors.of(context).line.withValues(alpha: 0.6)),
+    );
+    return Image.asset(
+      asset,
+      width: width,
+      height: height,
+      fit: fit,
+      frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+        if (wasSynchronouslyLoaded) return child;
+        return Stack(
+          fit: StackFit.passthrough,
+          children: [
+            // Fades out too, so it never shows behind a transparent picture.
+            AnimatedOpacity(
+              opacity: frame == null ? 1 : 0,
+              duration: const Duration(milliseconds: 250),
+              child: placeholder,
+            ),
+            AnimatedOpacity(
+              opacity: frame == null ? 0 : 1,
+              duration: const Duration(milliseconds: 250),
+              curve: Curves.easeOut,
+              child: child,
+            ),
+          ],
+        );
+      },
+      errorBuilder: (context, error, stack) => fallback ?? placeholder,
+    );
   }
 }

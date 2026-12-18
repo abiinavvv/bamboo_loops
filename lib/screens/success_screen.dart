@@ -6,6 +6,7 @@ import '../data/demo_data.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
 import '../widgets/loop_icon.dart';
+import '../widgets/tracking_steps.dart';
 import 'orders_screen.dart';
 
 class SuccessScreen extends StatefulWidget {
@@ -17,8 +18,7 @@ class SuccessScreen extends StatefulWidget {
   State<SuccessScreen> createState() => _SuccessScreenState();
 }
 
-class _SuccessScreenState extends State<SuccessScreen>
-    with TickerProviderStateMixin {
+class _SuccessScreenState extends State<SuccessScreen> with TickerProviderStateMixin {
   late final AnimationController _lorry;
   late final AnimationController _confetti;
   late final List<_Bit> _bits;
@@ -26,14 +26,8 @@ class _SuccessScreenState extends State<SuccessScreen>
   @override
   void initState() {
     super.initState();
-    _lorry = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 5200),
-    )..forward();
-    _confetti = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 3200),
-    )..forward();
+    _lorry = AnimationController(vsync: this, duration: const Duration(milliseconds: 5200))..forward();
+    _confetti = AnimationController(vsync: this, duration: const Duration(milliseconds: 3200))..forward();
     final random = math.Random(7);
     const palette = [
       Color(0xFFB6E36B),
@@ -76,86 +70,78 @@ class _SuccessScreenState extends State<SuccessScreen>
               child: IgnorePointer(
                 child: AnimatedBuilder(
                   animation: _confetti,
-                  builder: (context, _) => CustomPaint(
-                    painter: _ConfettiPainter(_bits, _confetti.value),
-                  ),
+                  builder: (context, _) => CustomPaint(painter: _ConfettiPainter(_bits, _confetti.value)),
                 ),
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
-              child: Column(
-                children: [
-                  const Spacer(),
-                  const Text('🎉', style: TextStyle(fontSize: 42)),
-                  const SizedBox(height: 8),
-                  TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0, end: 1),
-                    duration: const Duration(milliseconds: 700),
-                    curve: Curves.easeOutBack,
-                    builder: (context, value, child) =>
-                        Transform.scale(scale: value, child: child),
-                    child: Container(
-                      width: 84,
-                      height: 84,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: colors.green,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: colors.green.withValues(alpha: 0.18),
-                            spreadRadius: 12,
+            // Scrolls only when large text makes it taller than the screen;
+            // otherwise the spacers centre it as before.
+            LayoutBuilder(
+              builder: (context, box) => SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 28, 24, 20),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: box.maxHeight - 48),
+                  child: IntrinsicHeight(
+                    child: Column(
+                      children: [
+                        const Spacer(),
+                        TweenAnimationBuilder<double>(
+                          tween: Tween(begin: 0, end: 1),
+                          duration: const Duration(milliseconds: 700),
+                          curve: Curves.easeOutBack,
+                          builder: (context, value, child) => Transform.scale(scale: value, child: child),
+                          child: Container(
+                            width: 84,
+                            height: 84,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: colors.green,
+                              shape: BoxShape.circle,
+                              boxShadow: [BoxShadow(color: colors.green.withValues(alpha: 0.18), spreadRadius: 12)],
+                            ),
+                            child: const LoopIcon('check', size: 44, color: Colors.white),
                           ),
-                        ],
-                      ),
-                      child: const LoopIcon(
-                        'check',
-                        size: 44,
-                        color: Colors.white,
-                      ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text('Order placed!', style: BambooType.display(30, colors.ink)),
+                        const SizedBox(height: 4),
+                        Text('Order ${order.id} is placed', style: BambooType.body(15, colors.muted)),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 130,
+                          child: AnimatedBuilder(
+                            animation: _lorry,
+                            builder: (context, _) => _Lorry(progress: _lorry.value, muted: colors.muted),
+                          ),
+                        ),
+                        Text('Arriving in 3 to 5 days', style: BambooType.body(15, colors.muted)),
+                        const SizedBox(height: 16),
+                        const TrackingSteps(),
+                        const SizedBox(height: 8),
+                        Text('Deliver to ${order.deliverTo}', style: BambooType.body(14, colors.muted)),
+                        const SizedBox(height: 4),
+                        Text(
+                          order.paid ? 'Paid by ${order.pay}' : 'Pay ${inr(order.total)} in cash on delivery',
+                          style: BambooType.body(14, order.paid ? colors.muted : colors.ink, weight: FontWeight.w700),
+                        ),
+                        const Spacer(),
+                        AppButton(
+                          label: 'View my orders',
+                          onTap: () {
+                            Navigator.of(context)
+                                .pushAndRemoveUntil(slideIn(const OrdersScreen()), (route) => route.isFirst);
+                          },
+                        ),
+                        const SizedBox(height: 8),
+                        AppButton(
+                          label: 'Keep exploring',
+                          tone: AppButtonTone.ghost,
+                          onTap: () => Navigator.pop(context),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Order placed!',
-                    style: BambooType.display(30, colors.ink),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Order ${order.id} is being packed',
-                    style: BambooType.body(15, colors.muted),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 130,
-                    child: AnimatedBuilder(
-                      animation: _lorry,
-                      builder: (context, _) =>
-                          _Lorry(progress: _lorry.value, muted: colors.muted),
-                    ),
-                  ),
-                  Text(
-                    'Arriving in 3 to 5 days',
-                    style: BambooType.body(15, colors.muted),
-                  ),
-                  const Spacer(),
-                  AppButton(
-                    label: 'View my orders',
-                    onTap: () {
-                      Navigator.of(context).pushAndRemoveUntil(
-                        slideUp(const OrdersScreen()),
-                        (route) => route.isFirst,
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  AppButton(
-                    label: 'Keep exploring',
-                    tone: AppButtonTone.ghost,
-                    onTap: () => Navigator.pop(context),
-                  ),
-                ],
+                ),
               ),
             ),
           ],
@@ -181,12 +167,7 @@ class _Lorry extends StatelessWidget {
     return Stack(
       alignment: Alignment.bottomCenter,
       children: [
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 18,
-          child: Container(height: 6, color: muted.withValues(alpha: 0.35)),
-        ),
+        Positioned(left: 0, right: 0, bottom: 18, child: Container(height: 6, color: muted.withValues(alpha: 0.35))),
         Transform.translate(
           offset: Offset(shift, 0),
           child: SizedBox(
@@ -203,10 +184,7 @@ class _Lorry extends StatelessWidget {
                     height: 52,
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        for (var i = 0; i < 7; i++)
-                          _Pole(progress: progress, delay: 0.08 + i * 0.045),
-                      ],
+                      children: [for (var i = 0; i < 7; i++) _Pole(progress: progress, delay: 0.08 + i * 0.045)],
                     ),
                   ),
                 ),
@@ -219,10 +197,7 @@ class _Lorry extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: const Color(0x59D9E4CF),
                       borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: const Color(0xFF0F3D2A),
-                        width: 3,
-                      ),
+                      border: Border.all(color: const Color(0xFF0F3D2A), width: 3),
                     ),
                   ),
                 ),
@@ -238,10 +213,7 @@ class _Lorry extends StatelessWidget {
                         topRight: Radius.circular(10),
                         bottomRight: Radius.circular(4),
                       ),
-                      border: Border.all(
-                        color: const Color(0xFF0F3D2A),
-                        width: 3,
-                      ),
+                      border: Border.all(color: const Color(0xFF0F3D2A), width: 3),
                     ),
                   ),
                 ),
@@ -272,9 +244,7 @@ class _Pole extends StatelessWidget {
         height: 5,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(3),
-          gradient: const LinearGradient(
-            colors: [Color(0xFF6FCF63), Color(0xFF1F6B43)],
-          ),
+          gradient: const LinearGradient(colors: [Color(0xFF6FCF63), Color(0xFF1F6B43)]),
         ),
       ),
     );
@@ -293,10 +263,7 @@ class _Wheel extends StatelessWidget {
       child: Container(
         width: 28,
         height: 28,
-        decoration: const BoxDecoration(
-          color: Color(0xFF1B1B1B),
-          shape: BoxShape.circle,
-        ),
+        decoration: const BoxDecoration(color: Color(0xFF1B1B1B), shape: BoxShape.circle),
         alignment: Alignment.center,
         child: Container(width: 10, height: 2, color: const Color(0xFF99AABB)),
       ),
@@ -335,29 +302,17 @@ class _ConfettiPainter extends CustomPainter {
       if (local <= 0) continue;
       final direction = bit.fromLeft ? 1.0 : -1.0;
       final x =
-          (bit.fromLeft ? size.width * 0.1 : size.width * 0.9) +
-          direction * math.cos(bit.angle) * bit.distance * local;
-      final y =
-          size.height * 0.55 -
-          math.sin(bit.angle) * bit.distance * local +
-          (local * local * 280);
-      final paint = Paint()
-        ..color = bit.color.withValues(alpha: (1 - local).clamp(0.0, 1.0));
+          (bit.fromLeft ? size.width * 0.1 : size.width * 0.9) + direction * math.cos(bit.angle) * bit.distance * local;
+      final y = size.height * 0.55 - math.sin(bit.angle) * bit.distance * local + (local * local * 280);
+      final paint = Paint()..color = bit.color.withValues(alpha: (1 - local).clamp(0.0, 1.0));
       canvas.save();
       canvas.translate(x, y);
       canvas.rotate(bit.spin * local);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          const Rect.fromLTWH(-4, -7, 8, 14),
-          const Radius.circular(2),
-        ),
-        paint,
-      );
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-4, -7, 8, 14), const Radius.circular(2)), paint);
       canvas.restore();
     }
   }
 
   @override
-  bool shouldRepaint(covariant _ConfettiPainter oldDelegate) =>
-      oldDelegate.t != t;
+  bool shouldRepaint(covariant _ConfettiPainter oldDelegate) => oldDelegate.t != t;
 }

@@ -1,8 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart' show CupertinoPageRoute;
 import 'package:flutter/material.dart';
 
-import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import 'loop_icon.dart';
 
@@ -49,6 +49,7 @@ class AppButton extends StatelessWidget {
     this.tone = AppButtonTone.green,
     this.expand = true,
     this.busy = false,
+    this.busyLabel = 'Processing payment',
     this.foreground,
     this.borderColor,
     super.key,
@@ -59,13 +60,15 @@ class AppButton extends StatelessWidget {
   final AppButtonTone tone;
   final bool expand;
   final bool busy;
+  final String busyLabel;
   final Color? foreground;
   final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
     final colors = BambooColors.of(context);
-    final fg = foreground ??
+    final fg =
+        foreground ??
         switch (tone) {
           AppButtonTone.green => Colors.white,
           AppButtonTone.lime => colors.dark,
@@ -79,9 +82,7 @@ class AppButton extends StatelessWidget {
           colors: [Color(0xFF46B36E), Color(0xFF1F6B43)],
         ),
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(color: colors.green.withValues(alpha: 0.4), blurRadius: 20, offset: const Offset(0, 8)),
-        ],
+        boxShadow: [BoxShadow(color: colors.green.withValues(alpha: 0.4), blurRadius: 20, offset: const Offset(0, 8))],
       ),
       AppButtonTone.lime => BoxDecoration(color: colors.lime, borderRadius: BorderRadius.circular(28)),
       AppButtonTone.ghost => BoxDecoration(
@@ -100,13 +101,16 @@ class AppButton extends StatelessWidget {
             ? Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Processing payment', style: BambooType.body(16, fg, weight: FontWeight.w700)),
-                  const SizedBox(width: 10),
-                  SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2, color: fg),
+                  Flexible(
+                    child: Text(
+                      busyLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: BambooType.body(16, fg, weight: FontWeight.w700),
+                    ),
                   ),
+                  const SizedBox(width: 10),
+                  SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: fg)),
                 ],
               )
             : Text(
@@ -115,6 +119,108 @@ class AppButton extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: BambooType.body(expand ? 16 : 14, fg, weight: FontWeight.w700),
               ),
+      ),
+    );
+  }
+}
+
+/// What a list shows when it has nothing in it: an icon, a short title, a
+/// line saying what to do, and when there is one, a button that does it.
+class EmptyState extends StatelessWidget {
+  const EmptyState({
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.action,
+    this.onAction,
+    this.compact = false,
+    super.key,
+  });
+
+  final String icon;
+  final String title;
+  final String message;
+  final String? action;
+  final VoidCallback? onAction;
+
+  /// Smaller version for sheets and sections inside a longer page.
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = BambooColors.of(context);
+    final circle = compact ? 52.0 : 64.0;
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 24, vertical: compact ? 18 : 28),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: circle,
+            height: circle,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: colors.green.withValues(alpha: 0.1), shape: BoxShape.circle),
+            child: LoopIcon(icon, size: compact ? 22 : 28, color: colors.green),
+          ),
+          SizedBox(height: compact ? 10 : 14),
+          Text(title, textAlign: TextAlign.center, style: BambooType.display(compact ? 16 : 18, colors.ink)),
+          const SizedBox(height: 6),
+          Text(message, textAlign: TextAlign.center, style: BambooType.body(15, colors.muted, height: 1.35)),
+          if (action != null && onAction != null) ...[
+            const SizedBox(height: 16),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44),
+              child: AppButton(label: action!, onTap: onAction, tone: AppButtonTone.ghost, expand: false),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Outlined green button with an icon, 44px tall.
+class OutlineAction extends StatelessWidget {
+  const OutlineAction({required this.icon, required this.label, required this.onTap, this.semantics, super.key});
+
+  final String icon;
+  final String label;
+  final VoidCallback onTap;
+  final String? semantics;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = BambooColors.of(context);
+    return Semantics(
+      button: true,
+      label: semantics ?? label,
+      child: ExcludeSemantics(
+        child: Pressable(
+          onTap: onTap,
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: colors.green),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                LoopIcon(icon, size: 16, color: colors.green),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: BambooType.body(14, colors.green, weight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -137,8 +243,8 @@ class CircleButton extends StatelessWidget {
       child: Pressable(
         onTap: onTap,
         child: SizedBox(
-          width: 42,
-          height: 42,
+          width: 44,
+          height: 44,
           child: Stack(
             clipBehavior: Clip.none,
             children: [
@@ -156,9 +262,12 @@ class CircleButton extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     decoration: BoxDecoration(color: const Color(0xFFE5484D), borderRadius: BorderRadius.circular(9)),
                     alignment: Alignment.center,
-                    child: Text(
-                      '$badge',
-                      style: BambooType.body(11, Colors.white, weight: FontWeight.w700, height: 1),
+                    // The button's label already says the count.
+                    child: ExcludeSemantics(
+                      child: Text(
+                        '$badge',
+                        style: BambooType.body(12, Colors.white, weight: FontWeight.w700, height: 1),
+                      ),
                     ),
                   ),
                 ),
@@ -188,86 +297,76 @@ class Avatar extends StatelessWidget {
         shape: BoxShape.circle,
         border: Border.all(color: BambooColors.of(context).card, width: size > 60 ? 4 : 2),
       ),
-      child: Text(
-        letter,
-        style: BambooType.body(size * 0.4, Colors.white, weight: FontWeight.w700, height: 1),
-      ),
+      child: Text(letter, style: BambooType.body(size * 0.4, Colors.white, weight: FontWeight.w700, height: 1)),
     );
   }
 }
 
 class SearchBarButton extends StatelessWidget {
-  const SearchBarButton({required this.onTap, this.hint = 'Search bamboo, posts, sellers', super.key});
+  const SearchBarButton({
+    this.onTap,
+    this.onChanged,
+    this.controller,
+    this.hint = 'Search bamboo, posts, sellers',
+    super.key,
+  });
 
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final ValueChanged<String>? onChanged;
+  final TextEditingController? controller;
   final String hint;
 
   @override
   Widget build(BuildContext context) {
     final colors = BambooColors.of(context);
-    return Pressable(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-        decoration: BoxDecoration(
-          color: colors.card,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: colors.line),
-          boxShadow: [
-            BoxShadow(
-              color: Theme.of(context).brightness == Brightness.dark ? const Color(0x80000000) : const Color(0x2E12261A),
-              blurRadius: 16,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(color: colors.green, shape: BoxShape.circle),
-              child: const LoopIcon('search', size: 18, color: Colors.white),
-            ),
-            const SizedBox(width: 12),
-            Expanded(child: Text(hint, style: BambooType.body(15, colors.muted))),
-          ],
-        ),
+    final bar = Container(
+      padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: colors.line),
+        boxShadow: [
+          BoxShadow(
+            color: Theme.of(context).brightness == Brightness.dark ? const Color(0x80000000) : const Color(0x2E12261A),
+            blurRadius: 16,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: colors.green, shape: BoxShape.circle),
+            child: const LoopIcon('search', size: 18, color: Colors.white),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: onChanged == null
+                ? Text(hint, style: BambooType.body(15, colors.muted))
+                : TextField(
+                    controller: controller,
+                    onChanged: onChanged,
+                    style: BambooType.body(15, colors.ink),
+                    decoration: InputDecoration(
+                      isCollapsed: true,
+                      filled: false,
+                      hintText: hint,
+                      hintStyle: BambooType.body(15, colors.muted),
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                  ),
+          ),
+        ],
       ),
     );
-  }
-}
-
-class PageHeader extends StatelessWidget {
-  const PageHeader({required this.eyebrow, required this.title, this.actions = const [], super.key});
-
-  final String eyebrow;
-  final String title;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = BambooColors.of(context);
-    return Row(
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(eyebrow, style: BambooType.body(13, colors.muted)),
-              Text(title, style: BambooType.display(28, colors.ink)),
-            ],
-          ),
-        ),
-        ...[
-          for (var i = 0; i < actions.length; i++) ...[
-            if (i > 0) const SizedBox(width: 8),
-            actions[i],
-          ],
-        ],
-      ],
-    );
+    if (onChanged != null) return bar;
+    return Pressable(onTap: onTap, child: bar);
   }
 }
 
@@ -299,118 +398,51 @@ class AppChip extends StatelessWidget {
   }
 }
 
-class ProductCartControl extends StatelessWidget {
-  const ProductCartControl({required this.productId, this.expand = false, super.key});
+/// Pull down to refresh. The app runs on bundled demo data, so for now there
+/// is nothing to fetch: pass [onRefresh] once the feed and market come from
+/// the server.
+class PullToRefresh extends StatelessWidget {
+  const PullToRefresh({required this.child, this.onRefresh, super.key});
 
-  final int productId;
-  final bool expand;
+  final Widget child;
+  final Future<void> Function()? onRefresh;
 
   @override
   Widget build(BuildContext context) {
-    final state = AppScope.of(context);
-    final qty = state.qtyOf(productId);
     final colors = BambooColors.of(context);
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 240),
-      switchInCurve: enterCurve,
-      switchOutCurve: Curves.easeIn,
-      transitionBuilder: (child, animation) {
-        return FadeTransition(
-          opacity: animation,
-          child: ScaleTransition(
-            scale: Tween<double>(begin: 0.82, end: 1).animate(animation),
-            child: child,
-          ),
-        );
+    return RefreshIndicator(
+      color: colors.green,
+      backgroundColor: colors.card,
+      onRefresh: () async {
+        final load = onRefresh;
+        if (load != null) {
+          await load();
+        } else {
+          await Future<void>.delayed(const Duration(milliseconds: 700));
+        }
+        if (context.mounted) showToast(context, "You're all caught up");
       },
-      child: qty < 1
-          ? BuyButton(
-              key: const ValueKey('add'),
-              expand: expand,
-              onTap: () => state.addToCart(productId),
-            )
-          : Container(
-              key: const ValueKey('qty'),
-              width: expand ? double.infinity : null,
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-              decoration: BoxDecoration(color: colors.green, borderRadius: BorderRadius.circular(16)),
-              child: Row(
-                mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _QtyStep(label: '−', onTap: () => state.changeQty(productId, -1)),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 180),
-                      switchInCurve: enterCurve,
-                      transitionBuilder: (child, animation) {
-                        return FadeTransition(
-                          opacity: animation,
-                          child: SlideTransition(
-                            position: Tween<Offset>(begin: const Offset(0, 0.7), end: Offset.zero).animate(animation),
-                            child: child,
-                          ),
-                        );
-                      },
-                      child: Text(
-                        '$qty',
-                        key: ValueKey(qty),
-                        style: BambooType.body(14, Colors.white, weight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                  _QtyStep(label: '+', onTap: () => state.changeQty(productId, 1)),
-                ],
-              ),
-            ),
+      child: child,
     );
   }
 }
 
-class _QtyStep extends StatelessWidget {
-  const _QtyStep({required this.label, required this.onTap});
+/// For pages you browse into (a product, a chat, a course): slides in from the
+/// right, and a swipe from the left edge takes you back.
+Route<T> slideIn<T>(Widget page) => _SlideInRoute<T>(builder: (context) => page);
 
-  final String label;
-  final VoidCallback onTap;
+class _SlideInRoute<T> extends CupertinoPageRoute<T> {
+  _SlideInRoute({required super.builder});
+
+  // A little quicker than the iOS default of 500ms, to match slideUp.
+  @override
+  Duration get transitionDuration => const Duration(milliseconds: 400);
 
   @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        child: Text(label, style: BambooType.body(18, Colors.white, weight: FontWeight.w700, height: 1)),
-      ),
-    );
-  }
+  Duration get reverseTransitionDuration => const Duration(milliseconds: 300);
 }
 
-class BuyButton extends StatelessWidget {
-  const BuyButton({required this.onTap, this.expand = false, super.key});
-
-  final VoidCallback onTap;
-  final bool expand;
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      onTap: onTap,
-      child: Container(
-        width: expand ? double.infinity : null,
-        alignment: expand ? Alignment.center : null,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(color: BambooColors.of(context).green, borderRadius: BorderRadius.circular(16)),
-        child: Text(
-          'Add to cart',
-          maxLines: 1,
-          style: BambooType.body(12, Colors.white, weight: FontWeight.w700),
-        ),
-      ),
-    );
-  }
-}
-
+/// For steps in a task (search, payment, order placed): slides up.
 Route<T> slideUp<T>(Widget page) {
   return PageRouteBuilder<T>(
     pageBuilder: (context, animation, secondary) => page,
@@ -436,6 +468,8 @@ class SubScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = BambooColors.of(context);
+    // Pages that slid in from the side go back; pages that slid up close.
+    final sideways = ModalRoute.of(context) is CupertinoPageRoute;
     return Scaffold(
       backgroundColor: colors.bg,
       body: SafeArea(
@@ -445,11 +479,15 @@ class SubScreen extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(8, 8, 16, 4),
               child: Row(
                 children: [
-                  Pressable(
-                    onTap: () => Navigator.pop(context),
-                    child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: LoopIcon('x', color: colors.green),
+                  Semantics(
+                    button: true,
+                    label: sideways ? 'Back' : 'Close',
+                    child: Pressable(
+                      onTap: () => Navigator.pop(context),
+                      child: Padding(
+                        padding: const EdgeInsets.all(11),
+                        child: LoopIcon(sideways ? 'back' : 'x', color: colors.green),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 4),
@@ -502,10 +540,7 @@ Future<T?> showAppSheet<T>(BuildContext context, Widget child) {
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(30))),
     builder: (context) {
       final inset = MediaQuery.viewInsetsOf(context).bottom;
-      return Padding(
-        padding: EdgeInsets.fromLTRB(18, 10, 18, 22 + inset),
-        child: child,
-      );
+      return Padding(padding: EdgeInsets.fromLTRB(18, 10, 18, 22 + inset), child: child);
     },
   );
 }
@@ -519,9 +554,14 @@ void showToast(BuildContext context, String message) {
       right: 24,
       bottom: 100,
       child: IgnorePointer(
-        child: Center(child: _ToastBanner(message: message, onDone: () {
-          if (entry.mounted) entry.remove();
-        })),
+        child: Center(
+          child: _ToastBanner(
+            message: message,
+            onDone: () {
+              if (entry.mounted) entry.remove();
+            },
+          ),
+        ),
       ),
     ),
   );
@@ -564,10 +604,7 @@ class _ToastBannerState extends State<_ToastBanner> {
           borderRadius: BorderRadius.circular(22),
           boxShadow: BambooColors.of(context).shadow,
         ),
-        child: Text(
-          widget.message,
-          style: BambooType.body(14, const Color(0xFFEAF8D8), weight: FontWeight.w500),
-        ),
+        child: Text(widget.message, style: BambooType.body(14, const Color(0xFFEAF8D8), weight: FontWeight.w500)),
       ),
     );
   }

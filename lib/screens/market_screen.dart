@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../data/demo_data.dart';
 import '../navigation.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/bamboo_art.dart';
+import '../widgets/app_header.dart';
 import '../widgets/common.dart';
-import '../widgets/loop_icon.dart';
 import 'sheets.dart';
 
 class MarketScreen extends StatelessWidget {
@@ -16,124 +17,309 @@ class MarketScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = AppScope.of(context);
     final colors = BambooColors.of(context);
-    final products = state.visibleProducts;
+    final listed = state.visibleProducts;
+    final products = [
+      ...listed.where((product) => product.asset != null && product.asset!.isNotEmpty),
+      ...listed.where((product) => product.asset == null || product.asset!.isEmpty),
+    ];
     final page = Theme.of(context).brightness == Brightness.dark ? colors.bg : Colors.white;
     return ColoredBox(
       color: page,
       child: Stack(
-      children: [
-        CustomScrollView(
-          slivers: [
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(16, 14, 16, products.isEmpty ? pageBottomGap : 0),
-              sliver: SliverList(
-                delegate: SliverChildListDelegate([
-                  PageHeader(
-                    eyebrow: 'Marketplace',
-                    title: 'Bamboo market',
-                    actions: [
-                      CircleButton(
-                        key: const Key('market-cart'),
-                        semanticLabel: 'Cart',
-                        badge: state.cartCount,
-                        onTap: () => openCart(context),
-                        icon: LoopIcon('cart', size: 20, color: colors.ink),
-                      ),
-                      CircleButton(
-                        semanticLabel: 'Profile',
-                        onTap: () => openProfile(context),
-                        icon: LoopIcon('user', size: 22, color: colors.ink),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  SearchBarButton(hint: 'Search products', onTap: () => openSearch(context)),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    height: 80,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      clipBehavior: Clip.none,
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      children: [
-                        for (final category in ['All', ...categories])
-                          Padding(
-                            padding: const EdgeInsets.only(right: 10),
-                            child: _CategoryTile(
-                              label: category,
-                              image: categoryImage[category]!,
-                              selected: state.category == category,
-                              onTap: () => state.setCategory(category),
+        children: [
+          NotificationListener<UserScrollNotification>(
+            onNotification: (notification) {
+              if (notification.metrics.axis != Axis.vertical) return false;
+              if (notification.direction == ScrollDirection.reverse) {
+                state.setMarketNavVisible(false);
+              } else if (notification.direction == ScrollDirection.forward) {
+                state.setMarketNavVisible(true);
+              }
+              return false;
+            },
+            child: PullToRefresh(
+              child: CustomScrollView(
+                slivers: [
+                  SliverPadding(
+                    padding: EdgeInsets.fromLTRB(16, 14, 16, products.isEmpty ? pageBottomGap : 0),
+                    sliver: SliverList(
+                      delegate: SliverChildListDelegate([
+                        const AppHeader(eyebrow: 'Marketplace', title: 'Bamboo market'),
+                        const SizedBox(height: 12),
+                        SearchBarButton(hint: 'Search products', onTap: () => openSearch(context)),
+                        const SizedBox(height: 14),
+                        _OfferStrip(products: state.products),
+                        if (state.settlement.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Pressable(
+                              onTap: () => state.setSettlement(''),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                decoration: BoxDecoration(
+                                  color: colors.card,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(color: colors.green),
+                                ),
+                                child: Text(
+                                  state.settlement,
+                                  style: BambooType.body(13, colors.ink, weight: FontWeight.w600),
+                                ),
+                              ),
                             ),
                           ),
-                      ],
+                        ],
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Categories',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: BambooType.display(18, colors.ink),
+                              ),
+                            ),
+                            Pressable(
+                              onTap: () => state.setCategory('All'),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+                                child: Text(
+                                  'See all',
+                                  style: BambooType.body(14, colors.green, weight: FontWeight.w700),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          height: 78,
+                          child: ListView(
+                            scrollDirection: Axis.horizontal,
+                            clipBehavior: Clip.none,
+                            children: [
+                              for (final category in ['All', ...categories])
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 14),
+                                  child: _CategoryTile(
+                                    label: category,
+                                    image: categoryImage[category]!,
+                                    selected: state.category == category,
+                                    onTap: () => state.setCategory(category),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'New arrivals',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: BambooType.display(18, colors.ink),
+                              ),
+                            ),
+                            Pressable(
+                              onTap: () => state.setCategory('All'),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+                                child: Text(
+                                  'See all',
+                                  style: BambooType.body(14, colors.green, weight: FontWeight.w700),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (products.isEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: EmptyState(
+                              icon: 'shop',
+                              title: 'Nothing here yet',
+                              message: state.settlement.isNotEmpty
+                                  ? 'No ${state.category.toLowerCase()} from ${state.settlement} yet.'
+                                  : 'No ${state.category.toLowerCase()} for sale yet.',
+                              action: 'Show everything',
+                              onAction: () => state.setCategory('All'),
+                            ),
+                          ),
+                        const SizedBox(height: 12),
+                      ]),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  Text(
-                    products.length == 1 ? '1 listing' : '${products.length} listings',
-                    style: BambooType.body(13, colors.muted),
-                  ),
-                  if (products.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 48),
-                      child: Text(
-                        'Nothing in this category yet.',
-                        textAlign: TextAlign.center,
-                        style: BambooType.body(14, colors.muted),
+                  if (products.isNotEmpty)
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, pageBottomGap),
+                      sliver: SliverGrid(
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          mainAxisExtent: 224,
+                        ),
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) => ProductCard(product: products[index]),
+                          childCount: products.length,
+                        ),
                       ),
                     ),
-                  const SizedBox(height: 12),
-                ]),
-              ),
-            ),
-            if (products.isNotEmpty)
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, pageBottomGap),
-                sliver: SliverGrid(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    mainAxisExtent: 236,
-                  ),
-                  delegate: SliverChildBuilderDelegate(
-                    (context, index) => ProductCard(product: products[index]),
-                    childCount: products.length,
-                  ),
-                ),
-              ),
-          ],
-        ),
-        Positioned(
-          right: 16,
-          bottom: 108,
-          child: Pressable(
-            onTap: () => openSell(context),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-              decoration: BoxDecoration(
-                color: colors.lime,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: Colors.white, width: 2),
-                boxShadow: [
-                  BoxShadow(color: colors.lime.withValues(alpha: 0.95), blurRadius: 18, offset: const Offset(0, 6)),
-                  const BoxShadow(color: Color(0x592E8B57), blurRadius: 10, offset: Offset(0, 3)),
                 ],
               ),
-              child: Text('Sell', style: BambooType.body(16, colors.dark, weight: FontWeight.w700)),
             ),
           ),
-        ),
-      ],
+          Positioned(
+            right: 16,
+            bottom: 108,
+            child: Pressable(
+              onTap: () => openSell(context),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                decoration: BoxDecoration(
+                  color: colors.lime,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: Colors.white, width: 2),
+                  boxShadow: [
+                    BoxShadow(color: colors.lime.withValues(alpha: 0.95), blurRadius: 18, offset: const Offset(0, 6)),
+                    const BoxShadow(color: Color(0x592E8B57), blurRadius: 10, offset: Offset(0, 3)),
+                  ],
+                ),
+                child: Text('Sell', style: BambooType.body(16, colors.dark, weight: FontWeight.w700)),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-List<BoxShadow> _marketShadow(BuildContext context) {
-  final color = Theme.of(context).brightness == Brightness.dark ? const Color(0x80000000) : const Color(0x2E12261A);
-  return [BoxShadow(color: color, blurRadius: 16, offset: const Offset(0, 8))];
+class _OfferStrip extends StatefulWidget {
+  const _OfferStrip({required this.products});
+
+  final List<Product> products;
+
+  @override
+  State<_OfferStrip> createState() => _OfferStripState();
+}
+
+class _OfferStripState extends State<_OfferStrip> {
+  final _pages = PageController();
+  var _index = 0;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  Product? _named(String name) {
+    for (final product in widget.products) {
+      if (product.name == name) return product;
+    }
+    return widget.products.isEmpty ? null : widget.products.first;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = BambooColors.of(context);
+    final offers = [
+      (_named('Window curtain'), 'Curtains from Kottoor', const Color(0xFFF4EBE4)),
+      (_named('Lamp shade'), 'Lamps from Ambalathinkara', const Color(0xFFE6DDD6)),
+      (_named('Visari'), 'Hand fans from Vithura', const Color(0xFFEFEAE4)),
+    ].where((offer) => offer.$1 != null).toList();
+    if (offers.isEmpty) return const SizedBox.shrink();
+    // 132 fits default text; the label, two-line title and button need room
+    // to grow when the system text size is larger.
+    final tall = 132 + 80 * (MediaQuery.textScalerOf(context).scale(1) - 1).clamp(0.0, 2.0);
+    return Column(
+      children: [
+        SizedBox(
+          height: tall,
+          child: PageView.builder(
+            controller: _pages,
+            itemCount: offers.length,
+            onPageChanged: (value) => setState(() => _index = value),
+            itemBuilder: (context, index) {
+              final product = offers[index].$1!;
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(color: offers[index].$3, borderRadius: BorderRadius.circular(22)),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Handmade', style: BambooType.body(13, colors.green, weight: FontWeight.w700)),
+                              const SizedBox(height: 6),
+                              Text(
+                                offers[index].$2,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: BambooType.display(18, colors.dark, height: 1.15),
+                              ),
+                              const Spacer(),
+                              Pressable(
+                                onTap: () => openProduct(context, product),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: colors.green,
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    'Shop',
+                                    style: BambooType.body(13, Colors.white, weight: FontWeight.w700),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      ClipRRect(
+                        borderRadius: const BorderRadius.horizontal(right: Radius.circular(22)),
+                        child: SizedBox(
+                          width: 120,
+                          height: tall,
+                          child: ArtOrPhoto(seed: product.artIndex, photo: product.photo, asset: product.asset),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 0; i < offers.length; i++)
+              Container(
+                width: i == _index ? 16 : 6,
+                height: 6,
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                decoration: BoxDecoration(
+                  color: i == _index ? colors.green : colors.line,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 class _CategoryTile extends StatelessWidget {
@@ -150,31 +336,27 @@ class _CategoryTile extends StatelessWidget {
     final foreground = selected ? colors.green : colors.ink;
     return Pressable(
       onTap: onTap,
-      child: Container(
-        width: 72,
-        height: 68,
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-        decoration: BoxDecoration(
-          color: colors.card,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: selected ? colors.green : colors.line, width: selected ? 2 : 1),
-          boxShadow: _marketShadow(context),
-        ),
+      child: SizedBox(
+        width: 64,
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            SizedBox(
-              height: 32,
-              width: 56,
-              child: Image.asset(image, fit: BoxFit.contain),
+            Container(
+              width: 48,
+              height: 48,
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: colors.card,
+                shape: BoxShape.circle,
+                border: Border.all(color: selected ? colors.green : colors.line, width: selected ? 2 : 1),
+              ),
+              child: LoadingImage(asset: image, fit: BoxFit.contain),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Text(
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: BambooType.body(11, foreground, weight: FontWeight.w600, height: 1.1),
+              style: BambooType.body(12, foreground, weight: FontWeight.w600, height: 1.1),
             ),
           ],
         ),
@@ -191,83 +373,40 @@ class ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = BambooColors.of(context);
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: colors.line),
-        boxShadow: _marketShadow(context),
-      ),
+    return Pressable(
+      onTap: () => openProduct(context, product),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
+          SizedBox(
+            height: 148,
+            width: double.infinity,
             child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(21)),
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ArtOrPhoto(seed: product.artIndex, photo: product.photo),
-                  Positioned(
-                    left: 8,
-                    top: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(color: colors.card, borderRadius: BorderRadius.circular(12)),
-                      child: Text(product.category, style: BambooType.body(11, colors.ink, weight: FontWeight.w600)),
-                    ),
-                  ),
-                ],
+              borderRadius: BorderRadius.circular(18),
+              child: Hero(
+                tag: 'product-${product.id}',
+                child: ArtOrPhoto(seed: product.artIndex, photo: product.photo, asset: product.asset),
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  product.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: BambooType.body(14, colors.ink, weight: FontWeight.w700, height: 1.2),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'by ${product.seller}, ★ ${ratingText(product.rating)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: BambooType.body(12, colors.muted),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 4,
-                      child: Text(
-                        inr(product.price),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: BambooType.body(15, colors.green, weight: FontWeight.w700),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      flex: 5,
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: ProductCartControl(productId: product.id),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+          const SizedBox(height: 8),
+          Text(
+            product.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: BambooType.body(14, colors.ink, weight: FontWeight.w700, height: 1.15),
           ),
+          if (product.detailLine.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              product.detailLine,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: BambooType.body(13, colors.muted, height: 1.15),
+            ),
+          ],
+          const SizedBox(height: 4),
+          Text(inr(product.price), style: BambooType.body(15, colors.ink, weight: FontWeight.w700, height: 1.1)),
         ],
       ),
     );

@@ -75,10 +75,14 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                   curve: enterCurve,
                   child: Column(
                     children: [
-                      Text(
-                        'Bamboo Loops',
-                        textAlign: TextAlign.center,
-                        style: _engine(36, const Color(0xFF12261A), weight: FontWeight.w700, height: 1),
+                      // Already 36px: let it grow only a little with large system text.
+                      MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: 1.1,
+                        child: Text(
+                          'Bamboo Loops',
+                          textAlign: TextAlign.center,
+                          style: _engine(36, const Color(0xFF12261A), weight: FontWeight.w700, height: 1),
+                        ),
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -102,9 +106,12 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Buy, sell, learn and grow\nwith bamboo.',
-                        style: _engine(32, const Color(0xFF12261A), weight: FontWeight.w700, height: 1.1),
+                      MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: 1.1,
+                        child: Text(
+                          'Buy, sell, learn and grow\nwith bamboo.',
+                          style: _engine(32, const Color(0xFF12261A), weight: FontWeight.w700, height: 1.1),
+                        ),
                       ),
                       const SizedBox(height: 10),
                       Text(
@@ -159,16 +166,21 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
                     left: 0,
                     right: 0,
                     bottom: side * 0.08,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        _GrowingStalk(height: side * 0.38, delay: const Duration(milliseconds: 200)),
-                        SizedBox(width: side * 0.06),
-                        _GrowingStalk(height: side * 0.56, delay: Duration.zero),
-                        SizedBox(width: side * 0.06),
-                        _GrowingStalk(height: side * 0.44, delay: const Duration(milliseconds: 400)),
-                      ],
+                    // The mark shrinks when large text needs the room; the
+                    // stalks keep their width, so scale them down with it.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          _GrowingStalk(height: side * 0.38, delay: const Duration(milliseconds: 200)),
+                          SizedBox(width: side * 0.06),
+                          _GrowingStalk(height: side * 0.56, delay: Duration.zero),
+                          SizedBox(width: side * 0.06),
+                          _GrowingStalk(height: side * 0.44, delay: const Duration(milliseconds: 400)),
+                        ],
+                      ),
                     ),
                   ),
                   IgnorePointer(

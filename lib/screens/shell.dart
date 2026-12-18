@@ -12,6 +12,7 @@ import 'home_screen.dart';
 import 'learn_screen.dart';
 import 'market_screen.dart';
 import 'splash_screen.dart';
+import 'thread_screen.dart';
 
 class Root extends StatelessWidget {
   const Root({super.key});
@@ -48,7 +49,12 @@ class _ShellState extends State<Shell> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _state = AppScope.of(context);
+    final state = AppScope.of(context);
+    if (!identical(state, _state)) {
+      _state?.messagePing.removeListener(_onMessagePing);
+      state.messagePing.addListener(_onMessagePing);
+    }
+    _state = state;
     final route = ModalRoute.of(context);
     _routeCovered = route != null && !route.isCurrent;
   }
@@ -64,9 +70,18 @@ class _ShellState extends State<Shell> {
     });
   }
 
+  /// A maker replied in a chat that is not on screen: drop a banner over
+  /// whatever page is open.
+  void _onMessagePing() {
+    final ping = _state?.messagePing.value;
+    if (ping == null || !mounted) return;
+    showMessageBanner(context, ping.productId);
+  }
+
   @override
   void dispose() {
     _heroTimer?.cancel();
+    _state?.messagePing.removeListener(_onMessagePing);
     super.dispose();
   }
 
@@ -97,7 +112,20 @@ class _ShellState extends State<Shell> {
               ),
             ),
             if (state.tab != AppTab.assistant)
-              const Positioned(left: 14, right: 14, bottom: 12, child: BottomNav()),
+              Positioned(
+                left: 14,
+                right: 14,
+                bottom: 12,
+                child: IgnorePointer(
+                  ignoring: state.tab == AppTab.market && !state.marketNavVisible,
+                  child: AnimatedSlide(
+                    offset: state.tab == AppTab.market && !state.marketNavVisible ? const Offset(0, 2.2) : Offset.zero,
+                    duration: const Duration(milliseconds: 280),
+                    curve: Curves.easeInOut,
+                    child: const BottomNav(),
+                  ),
+                ),
+              ),
           ],
         ),
       ),
@@ -115,9 +143,6 @@ class _RiseIn extends AnimatedWidget {
     final animation = listenable as Animation<double>;
     final progress = animation.status == AnimationStatus.reverse ? 1.0 : animation.value;
     final curved = enterCurve.transform(progress.clamp(0.0, 1.0));
-    return FractionalTranslation(
-      translation: Offset(0, 1 - curved),
-      child: child,
-    );
+    return FractionalTranslation(translation: Offset(0, 1 - curved), child: child);
   }
 }

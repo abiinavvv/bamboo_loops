@@ -49,7 +49,7 @@ class ProfileScreen extends StatelessWidget {
                 Expanded(
                   child: Text('Profile', textAlign: TextAlign.center, style: BambooType.display(22, colors.ink)),
                 ),
-                const SizedBox(width: 42),
+                const SizedBox(width: 44),
               ],
             ),
             const SizedBox(height: 16),
@@ -79,7 +79,11 @@ class ProfileScreen extends StatelessWidget {
                         const SizedBox(height: 12),
                         Text(state.name, textAlign: TextAlign.center, style: BambooType.display(26, Colors.white)),
                         const SizedBox(height: 4),
-                        Text(state.bio, textAlign: TextAlign.center, style: BambooType.body(14, const Color(0xFFD7EBD4))),
+                        Text(
+                          state.bio,
+                          textAlign: TextAlign.center,
+                          style: BambooType.body(14, const Color(0xFFD7EBD4)),
+                        ),
                       ],
                     ),
                   ),
@@ -89,15 +93,31 @@ class ProfileScreen extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            Expanded(child: _Stat(value: '${state.myPostCount}', label: 'Posts')),
+                            Expanded(
+                              child: _Stat(value: '${state.myPostCount}', label: 'Posts'),
+                            ),
                             const SizedBox(width: 8),
-                            Expanded(child: _Stat(value: '${state.myListingCount}', label: 'Listings')),
+                            Expanded(
+                              child: _Stat(value: '${state.myListingCount}', label: 'Listings'),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _Stat(
+                                value: '${state.enquiries.length}',
+                                label: 'Enquiries',
+                                onTap: () => openOrders(context),
+                              ),
+                            ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: _Stat(
-                                value: '${state.orders.length}',
-                                label: 'Orders',
-                                onTap: () => openOrders(context),
+                                value: '${state.sellerQuotes.length}',
+                                label: 'Quotes',
+                                onTap: () => openOrders(context, selling: true),
                               ),
                             ),
                           ],
@@ -112,10 +132,21 @@ class ProfileScreen extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             _ActionTile(
-              icon: 'box',
-              title: 'My orders',
-              subtitle: state.orders.isEmpty ? 'Nothing bought yet' : '${state.orders.length} placed',
+              icon: 'send',
+              title: 'Your orders',
+              subtitle: state.enquiries.isEmpty
+                  ? 'Orders and quote requests'
+                  : '${state.buyerOrders.length} ordered, ${state.enquiries.length} enquiries',
               onTap: () => openOrders(context),
+            ),
+            const SizedBox(height: 10),
+            _ActionTile(
+              icon: 'comment',
+              title: 'Quotes',
+              subtitle: state.sellerQuotes.isEmpty
+                  ? 'Requests on listings you sell'
+                  : '${state.sellerQuotes.length} on your listings',
+              onTap: () => openOrders(context, selling: true),
             ),
             const SizedBox(height: 10),
             _ActionTile(
@@ -139,7 +170,11 @@ class ProfileScreen extends StatelessWidget {
                     child: Row(
                       children: [
                         _Segment(label: 'Posts', selected: state.profileTab == 0, onTap: () => state.setProfileTab(0)),
-                        _Segment(label: 'Listings', selected: state.profileTab == 1, onTap: () => state.setProfileTab(1)),
+                        _Segment(
+                          label: 'Listings',
+                          selected: state.profileTab == 1,
+                          onTap: () => state.setProfileTab(1),
+                        ),
                       ],
                     ),
                   ),
@@ -152,8 +187,12 @@ class ProfileScreen extends StatelessWidget {
                       width: 48,
                       height: 48,
                       alignment: Alignment.center,
-                      decoration: BoxDecoration(color: colors.green, shape: BoxShape.circle, boxShadow: _profileShadow(context)),
-                      child: const Text('+', style: TextStyle(inherit: false, fontSize: 28, height: 1, color: Colors.white)),
+                      decoration: BoxDecoration(
+                        color: colors.green,
+                        shape: BoxShape.circle,
+                        boxShadow: _profileShadow(context),
+                      ),
+                      child: const LoopIcon('plus', size: 24, color: Colors.white),
                     ),
                   ),
                 ],
@@ -162,13 +201,12 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: 12),
             if (state.profileTab == 0)
               posts.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 36),
-                      child: Text(
-                        'Share your first bamboo moment with the + button.',
-                        textAlign: TextAlign.center,
-                        style: BambooType.body(14, colors.muted),
-                      ),
+                  ? EmptyState(
+                      icon: 'image',
+                      title: 'No posts yet',
+                      message: 'Share a photo of something you grew, made or found.',
+                      action: 'Share a post',
+                      onAction: () => openNewPost(context),
                     )
                   : GridView.builder(
                       shrinkWrap: true,
@@ -196,7 +234,10 @@ class ProfileScreen extends StatelessWidget {
                                     children: [
                                       const LoopIcon('heart', size: 13, color: Colors.white, filled: true),
                                       const SizedBox(width: 3),
-                                      Text('${post.likes}', style: BambooType.body(11, Colors.white, weight: FontWeight.w600)),
+                                      Text(
+                                        '${post.likes}',
+                                        style: BambooType.body(12, Colors.white, weight: FontWeight.w600),
+                                      ),
                                     ],
                                   ),
                                 ),
@@ -208,13 +249,12 @@ class ProfileScreen extends StatelessWidget {
                     )
             else
               listings.isEmpty
-                  ? Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 36),
-                      child: Text(
-                        'No listings yet. Tap Sell in the market.',
-                        textAlign: TextAlign.center,
-                        style: BambooType.body(14, colors.muted),
-                      ),
+                  ? EmptyState(
+                      icon: 'shop',
+                      title: 'Nothing for sale yet',
+                      message: 'List something you made and buyers can find it in the market.',
+                      action: 'Sell something',
+                      onAction: () => openSell(context),
                     )
                   : GridView.builder(
                       shrinkWrap: true,
@@ -224,7 +264,7 @@ class ProfileScreen extends StatelessWidget {
                         crossAxisCount: 2,
                         mainAxisSpacing: 12,
                         crossAxisSpacing: 12,
-                        mainAxisExtent: 250,
+                        mainAxisExtent: 224,
                       ),
                       itemBuilder: (context, index) => ProductCard(product: listings[index]),
                     ),
@@ -248,14 +288,11 @@ class _Stat extends StatelessWidget {
     final tile = Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(
-        color: colors.bg,
-        borderRadius: BorderRadius.circular(16),
-      ),
+      decoration: BoxDecoration(color: colors.bg, borderRadius: BorderRadius.circular(16)),
       child: Column(
         children: [
           Text(value, style: BambooType.display(20, colors.green, weight: FontWeight.w800)),
-          Text(label, style: BambooType.body(12, colors.muted)),
+          Text(label, style: BambooType.body(13, colors.muted)),
         ],
       ),
     );
@@ -300,14 +337,11 @@ class _ActionTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: BambooType.body(15, colors.ink, weight: FontWeight.w700)),
-                  Text(subtitle, style: BambooType.body(12, colors.muted)),
+                  Text(subtitle, style: BambooType.body(13, colors.muted)),
                 ],
               ),
             ),
-            Transform.flip(
-              flipX: true,
-              child: LoopIcon('back', size: 18, color: colors.muted),
-            ),
+            Transform.flip(flipX: true, child: LoopIcon('back', size: 18, color: colors.muted)),
           ],
         ),
       ),

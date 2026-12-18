@@ -52,9 +52,7 @@ class BambooColors extends ThemeExtension<BambooColors> {
     shadowColor: Color(0x66000000),
   );
 
-  List<BoxShadow> get shadow => [
-    BoxShadow(color: shadowColor, blurRadius: 30, offset: const Offset(0, 10)),
-  ];
+  List<BoxShadow> get shadow => [BoxShadow(color: shadowColor, blurRadius: 30, offset: const Offset(0, 10))];
 
   static BambooColors of(BuildContext context) {
     final colors = Theme.of(context).extension<BambooColors>();
@@ -123,13 +121,7 @@ class BambooType {
   }
 
   static TextStyle body(double size, Color color, {FontWeight weight = FontWeight.w400, double height = 1.4}) {
-    return TextStyle(
-      fontFamily: bodyFamily,
-      fontSize: size,
-      fontWeight: weight,
-      color: color,
-      height: height,
-    );
+    return TextStyle(fontFamily: bodyFamily, fontSize: size, fontWeight: weight, color: color, height: height);
   }
 }
 
@@ -155,11 +147,7 @@ ThemeData buildBambooTheme(BambooColors colors, Brightness brightness) {
     extensions: [colors],
     splashFactory: NoSplash.splashFactory,
     highlightColor: Colors.transparent,
-    textTheme: base.textTheme.apply(
-      fontFamily: BambooType.bodyFamily,
-      bodyColor: colors.ink,
-      displayColor: colors.ink,
-    ),
+    textTheme: base.textTheme.apply(fontFamily: BambooType.bodyFamily, bodyColor: colors.ink, displayColor: colors.ink),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: colors.bg,

@@ -51,42 +51,60 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Bamboo market'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Add to cart').first);
-    await tester.tap(find.text('Add to cart').first);
-    await tester.pump();
-    expect(find.text('−'), findsWidgets);
-    expect(find.text('+'), findsWidgets);
-
-    await tester.dragUntilVisible(
-      find.byKey(const Key('market-cart')),
-      find.byType(CustomScrollView),
-      const Offset(0, 300),
-    );
-    await tester.tap(find.byKey(const Key('market-cart')));
+    await tester.ensureVisible(find.text('Flower stand'));
+    await tester.tap(find.text('Flower stand'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Your cart'), findsOneWidget);
-    expect(find.text('Moso Bamboo Poles (10 pcs)'), findsOneWidget);
-    expect(find.text('Free'), findsOneWidget);
+    await tester.tap(find.text('Request quote'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Confirm'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1200));
+    expect(find.textContaining('Quoted'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Checkout'));
-    await tester.tap(find.text('Checkout'));
+    await tester.tap(find.text('Accept quote'));
+    await tester.pump();
+    expect(find.text('Payment'), findsNothing);
+    expect(find.text('Quote accepted'), findsOneWidget);
+    expect(find.text('Make payment'), findsOneWidget);
+
+    await tester.tap(find.text('Make payment'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Pay ₹1,499'), findsOneWidget);
-    expect(find.text('Demo payment. No real money is charged.'), findsOneWidget);
+    expect(find.text('Payment'), findsOneWidget);
+    expect(find.textContaining('Flower stand'), findsWidgets);
 
-    await tester.tap(find.text('Pay ₹1,499'));
+    await tester.tap(find.text('Pay ₹679'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1900));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Order placed!'), findsOneWidget);
+    expect(find.text('Placed'), findsOneWidget);
+    expect(find.text('Delivered'), findsOneWidget);
 
     await tester.tap(find.text('Keep exploring'));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Moso Bamboo Poles (10 pcs)'), findsOneWidget);
-    expect(find.text('Market'), findsWidgets);
+    await tester.pump(const Duration(milliseconds: 700));
+    for (final scroll in tester.stateList<ScrollableState>(find.byType(Scrollable))) {
+      if (scroll.position.axis == Axis.vertical && scroll.position.pixels > 0) {
+        scroll.position.jumpTo(0);
+      }
+    }
+    await tester.pump();
+    // Everything in the chat was read, so the badge is gone; open Messages by its label.
+    expect(find.text('1'), findsNothing);
+    await tester.tap(find.bySemanticsLabel('Messages').first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.textContaining('Payment received'), findsOneWidget);
+    await tester.tap(find.textContaining('Payment received'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.textContaining('Payment received'), findsOneWidget);
+    expect(find.text('Placed'), findsWidgets);
+    expect(find.text('Delivered'), findsWidgets);
+
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -122,15 +140,26 @@ void main() {
     await tester.tap(find.text('Learn'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('0 of 6 lessons read'), findsOneWidget);
-    expect(tester.getSize(find.byKey(const Key('lesson-progress-fill'))).width, 0);
+    expect(find.text('0 of 6 lessons read'), findsNothing);
+    expect(find.text('Bamboo foundations'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Why bamboo is a super material'));
+    await tester.tap(find.text('Bamboo foundations'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.text('Why bamboo is a super material'));
     await tester.pump();
-    await tester.ensureVisible(find.text('How to choose quality poles'));
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.tap(find.text('Poles and treatment'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.text('How to choose quality poles'));
     await tester.pump();
+    await tester.tap(find.bySemanticsLabel('Back'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('2 of 6 lessons read'), findsOneWidget);
 
     final track = tester.getSize(find.byKey(const Key('lesson-progress')));
@@ -150,8 +179,10 @@ void main() {
 
     await tester.tap(find.text('Enroll').first);
     await tester.pump();
-    expect(find.text('Enrolled ✓'), findsOneWidget);
-    expect(find.text('Enrolled'), findsOneWidget);
+    // The button now reads "Enrolled" next to a check icon, and the toast says
+    // "Enrolled" too.
+    expect(find.text('Enrolled'), findsNWidgets(2));
+    expect(find.text('Enrolled ✓'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

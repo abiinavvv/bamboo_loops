@@ -27,9 +27,7 @@ class BottomNav extends StatelessWidget {
                   color: colors.nav,
                   borderRadius: BorderRadius.circular(33),
                   border: Border.all(color: colors.line),
-                  boxShadow: [
-                    BoxShadow(color: const Color(0x400A3219), blurRadius: 36, offset: const Offset(0, 14)),
-                  ],
+                  boxShadow: [BoxShadow(color: const Color(0x400A3219), blurRadius: 36, offset: const Offset(0, 14))],
                 ),
                 child: SizedBox(
                   height: 66,
@@ -47,10 +45,7 @@ class BottomNav extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 10),
-        _AiFab(
-          selected: state.tab == AppTab.assistant,
-          onTap: () => state.setTab(AppTab.assistant),
-        ),
+        _AiFab(selected: state.tab == AppTab.assistant, onTap: () => state.setTab(AppTab.assistant)),
       ],
     );
   }
@@ -61,7 +56,10 @@ class BottomNav extends StatelessWidget {
     final color = selected ? colors.green : colors.muted;
     return Expanded(
       child: Pressable(
-        onTap: () => state.setTab(tab),
+        onTap: () {
+          if (tab == AppTab.market) state.setSettlement('');
+          state.setTab(tab);
+        },
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -77,7 +75,7 @@ class BottomNav extends StatelessWidget {
             const SizedBox(height: 1),
             Text(
               label,
-              style: BambooType.body(10.5, color, weight: selected ? FontWeight.w700 : FontWeight.w500, height: 1.1),
+              style: BambooType.body(12, color, weight: selected ? FontWeight.w700 : FontWeight.w500, height: 1.1),
             ),
             TweenAnimationBuilder<double>(
               tween: Tween<double>(end: selected ? 22 : 0),
@@ -127,7 +125,11 @@ class _AiFab extends StatelessWidget {
                 colors: [Color(0xFF46B36E), Color(0xFF0F3D2A)],
               ),
               boxShadow: [
-                BoxShadow(color: const Color(0xFF2E8B57).withValues(alpha: 0.55), blurRadius: 24, offset: const Offset(0, 10)),
+                BoxShadow(
+                  color: const Color(0xFF2E8B57).withValues(alpha: 0.55),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10),
+                ),
               ],
             ),
             child: const Center(child: LoopIcon('spark', size: 28, color: Colors.white)),

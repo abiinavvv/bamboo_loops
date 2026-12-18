@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../data/demo_data.dart';
 import '../navigation.dart';
-import '../screens/sheets.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/app_header.dart';
 import '../widgets/bamboo_art.dart';
 import '../widgets/common.dart';
 import '../widgets/loop_icon.dart';
@@ -19,52 +19,24 @@ class HomeScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, pageBottomGap),
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Bamboo Loops', style: BambooType.display(22, colors.ink)),
-                  Text('by SoLVE', style: BambooType.body(13, colors.muted)),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            CircleButton(
-              semanticLabel: 'Notifications',
-              onTap: () => openNotifications(context),
-              icon: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  LoopIcon('bell', size: 22, color: colors.ink),
-                  if (!state.notificationsSeen)
-                    Positioned(
-                      top: -2,
-                      right: -2,
-                      child: Container(
-                        width: 9,
-                        height: 9,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE5484D),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: colors.card, width: 1.5),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            CircleButton(
-              semanticLabel: 'Profile',
-              onTap: () => openProfile(context),
-              icon: LoopIcon('user', size: 22, color: colors.ink),
-            ),
-          ],
-        ),
+        AppHeader(eyebrow: 'Namaste, ${state.name}', title: 'Bamboo Loops'),
         const SizedBox(height: 14),
         _HeroCard(index: state.heroIndex),
+        const SizedBox(height: 18),
+        Text('From the settlements', style: BambooType.display(18, colors.ink)),
+        const SizedBox(height: 10),
+        SizedBox(
+          // 204 fits default text; the two text lines below the photo need
+          // about 58px more per 100% of extra text size.
+          height: 204 + 58 * (MediaQuery.textScalerOf(context).scale(1) - 1).clamp(0.0, 2.0),
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            itemCount: settlements.length,
+            separatorBuilder: (context, index) => const SizedBox(width: 12),
+            itemBuilder: (context, index) => _SettlementCard(place: settlements[index]),
+          ),
+        ),
         const SizedBox(height: 16),
         GridView.builder(
           shrinkWrap: true,
@@ -79,6 +51,59 @@ class HomeScreen extends StatelessWidget {
           itemBuilder: (context, index) => _HubCard(tile: hubTiles[index]),
         ),
       ],
+    );
+  }
+}
+
+class _SettlementCard extends StatelessWidget {
+  const _SettlementCard({required this.place});
+
+  final Settlement place;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = BambooColors.of(context);
+    return Pressable(
+      onTap: () => AppScope.of(context).openSettlement(place.name),
+      child: SizedBox(
+        width: 168,
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.card,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: colors.line),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(17)),
+                  child: LoadingImage(asset: place.image, height: 96, width: 168),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(place.name, style: BambooType.body(14, colors.ink, weight: FontWeight.w700)),
+                      const SizedBox(height: 4),
+                      Text(
+                        place.line,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: BambooType.body(13, colors.muted, height: 1.3),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -101,7 +126,9 @@ class _HubCard extends StatelessWidget {
           border: Border.all(color: colors.line),
           boxShadow: [
             BoxShadow(
-              color: Theme.of(context).brightness == Brightness.dark ? const Color(0x80000000) : const Color(0x2E12261A),
+              color: Theme.of(context).brightness == Brightness.dark
+                  ? const Color(0x80000000)
+                  : const Color(0x2E12261A),
               blurRadius: 16,
               offset: const Offset(0, 8),
             ),
@@ -136,14 +163,14 @@ class _HubCard extends StatelessWidget {
                       tile.subtitle,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: BambooType.body(12, colors.muted, height: 1.15),
+                      style: BambooType.body(13, colors.muted, height: 1.15),
                     ),
                     const Spacer(),
                     Text(
                       _countLine(state),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: BambooType.body(12, colors.green, weight: FontWeight.w600, height: 1.1),
+                      style: BambooType.body(13, colors.green, weight: FontWeight.w600, height: 1.1),
                     ),
                   ],
                 ),
@@ -236,9 +263,7 @@ class _HeroCardState extends State<_HeroCard> {
                       BambooArt(seed: slide.art),
                       const DecoratedBox(
                         decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: [Color(0xED08281B), Color(0x4D08281B)],
-                          ),
+                          gradient: LinearGradient(colors: [Color(0xED08281B), Color(0x4D08281B)]),
                         ),
                       ),
                       Padding(
@@ -280,7 +305,9 @@ class _HeroCardState extends State<_HeroCard> {
                                 width: i == widget.index ? 20 : 7,
                                 height: 7,
                                 decoration: BoxDecoration(
-                                  color: i == widget.index ? const Color(0xFFB6E36B) : Colors.white.withValues(alpha: 0.4),
+                                  color: i == widget.index
+                                      ? const Color(0xFFB6E36B)
+                                      : Colors.white.withValues(alpha: 0.4),
                                   borderRadius: BorderRadius.circular(4),
                                 ),
                               ),
@@ -301,14 +328,11 @@ class _HeroCardState extends State<_HeroCard> {
                 child: Pressable(
                   onTap: AppScope.of(context).nextHero,
                   child: Container(
-                    width: 34,
-                    height: 34,
+                    width: 44,
+                    height: 44,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.25),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Text('›', style: TextStyle(color: Colors.white, fontSize: 22, height: 1)),
+                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.25), shape: BoxShape.circle),
+                    child: const LoopIcon('chevron', size: 20, color: Colors.white),
                   ),
                 ),
               ),

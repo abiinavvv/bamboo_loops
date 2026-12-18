@@ -84,7 +84,7 @@ class _NotificationsSheet extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(note.$2, style: BambooType.body(15, colors.ink, weight: FontWeight.w700)),
-                      Text(note.$3, style: BambooType.body(12, colors.muted)),
+                      Text(note.$3, style: BambooType.body(13, colors.muted)),
                     ],
                   ),
                 ),
@@ -135,6 +135,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
   void _send() {
     final text = _controller.text;
     if (text.trim().isEmpty) return;
+    HapticFeedback.selectionClick();
     AppScope.of(context).addComment(widget.post, text);
     _controller.clear();
     setState(() {});
@@ -154,9 +155,15 @@ class _CommentsSheetState extends State<CommentsSheet> {
         ConstrainedBox(
           constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.42),
           child: comments.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 26),
-                  child: Center(child: Text('No comments yet. Start the conversation.', style: BambooType.body(14, colors.muted))),
+              ? const Center(
+                  child: SingleChildScrollView(
+                    child: EmptyState(
+                      compact: true,
+                      icon: 'comment',
+                      title: 'No comments yet',
+                      message: 'Be the first to say something.',
+                    ),
+                  ),
                 )
               : ListView.builder(
                   shrinkWrap: true,
@@ -178,7 +185,10 @@ class _CommentsSheetState extends State<CommentsSheet> {
                             child: Text.rich(
                               TextSpan(
                                 children: [
-                                  TextSpan(text: comment.user, style: BambooType.body(14, colors.ink, weight: FontWeight.w700)),
+                                  TextSpan(
+                                    text: comment.user,
+                                    style: BambooType.body(14, colors.ink, weight: FontWeight.w700),
+                                  ),
                                   TextSpan(text: '  ${comment.text}', style: BambooType.body(14, colors.ink)),
                                 ],
                               ),
@@ -241,6 +251,7 @@ class _PostPreviewState extends State<PostPreview> {
   void _send() {
     final text = _comment.text;
     if (text.trim().isEmpty) return;
+    HapticFeedback.selectionClick();
     AppScope.of(context).addComment(widget.post, text);
     _comment.clear();
     setState(() {});
@@ -250,7 +261,7 @@ class _PostPreviewState extends State<PostPreview> {
     final post = widget.post;
     final text = '${post.user}: ${post.caption}';
     try {
-      await SharePlus.instance.share(ShareParams(text: text, subject: 'Bambu'));
+      await SharePlus.instance.share(ShareParams(text: text, subject: 'Bamboo Loops'));
     } catch (_) {
       await Clipboard.setData(ClipboardData(text: text));
       if (mounted) showToast(context, 'Link copied to clipboard');
@@ -279,7 +290,7 @@ class _PostPreviewState extends State<PostPreview> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(post.user, style: BambooType.body(15, colors.ink, weight: FontWeight.w700)),
-                        Text('${post.loc}, ${post.time}', style: BambooType.body(12, colors.muted)),
+                        Text('${post.loc}, ${post.time}', style: BambooType.body(13, colors.muted)),
                       ],
                     ),
                   ),
@@ -312,7 +323,9 @@ class _PostPreviewState extends State<PostPreview> {
                                   child: Transform.scale(scale: 0.3 + value * 0.9, child: child),
                                 );
                               },
-                              child: const Center(child: LoopIcon('heart', size: 96, color: Colors.white, filled: true)),
+                              child: const Center(
+                                child: LoopIcon('heart', size: 96, color: Colors.white, filled: true),
+                              ),
                             ),
                           ),
                       ],
@@ -347,7 +360,10 @@ class _PostPreviewState extends State<PostPreview> {
               Text.rich(
                 TextSpan(
                   children: [
-                    TextSpan(text: post.user, style: BambooType.body(14, colors.ink, weight: FontWeight.w700)),
+                    TextSpan(
+                      text: post.user,
+                      style: BambooType.body(14, colors.ink, weight: FontWeight.w700),
+                    ),
                     TextSpan(text: ' ${post.caption} ', style: BambooType.body(14, colors.ink)),
                     if (post.tags.isNotEmpty) TextSpan(text: post.tags, style: BambooType.body(14, colors.green)),
                   ],
@@ -357,9 +373,11 @@ class _PostPreviewState extends State<PostPreview> {
               Text('Comments', style: BambooType.display(18, colors.ink)),
               const SizedBox(height: 6),
               if (comments.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text('No comments yet. Start the conversation.', style: BambooType.body(14, colors.muted)),
+                const EmptyState(
+                  compact: true,
+                  icon: 'comment',
+                  title: 'No comments yet',
+                  message: 'Be the first to say something.',
                 )
               else
                 for (final comment in comments)
@@ -378,7 +396,10 @@ class _PostPreviewState extends State<PostPreview> {
                           child: Text.rich(
                             TextSpan(
                               children: [
-                                TextSpan(text: comment.user, style: BambooType.body(14, colors.ink, weight: FontWeight.w700)),
+                                TextSpan(
+                                  text: comment.user,
+                                  style: BambooType.body(14, colors.ink, weight: FontWeight.w700),
+                                ),
                                 TextSpan(text: '  ${comment.text}', style: BambooType.body(14, colors.ink)),
                               ],
                             ),
@@ -487,8 +508,16 @@ class _NewPostSheetState extends State<NewPostSheet> {
           const SizedBox(height: 10),
           PhotoDrop(photo: _photo, label: 'Tap to add a photo', onTap: _pick),
           const SizedBox(height: 8),
-          TextField(controller: _caption, minLines: 3, maxLines: 4, decoration: const InputDecoration(hintText: 'Write a caption...')),
-          TextField(controller: _tags, decoration: const InputDecoration(hintText: '#tags (optional)')),
+          TextField(
+            controller: _caption,
+            minLines: 3,
+            maxLines: 4,
+            decoration: const InputDecoration(hintText: 'Write a caption...'),
+          ),
+          TextField(
+            controller: _tags,
+            decoration: const InputDecoration(hintText: '#tags (optional)'),
+          ),
           const SizedBox(height: 8),
           AppButton(label: 'Share post', onTap: _share),
         ],
@@ -548,7 +577,10 @@ class _SellSheetState extends State<SellSheet> {
           const SizedBox(height: 10),
           PhotoDrop(photo: _photo, label: 'Add a product photo', onTap: _pick),
           const SizedBox(height: 8),
-          TextField(controller: _name, decoration: const InputDecoration(hintText: 'Product name')),
+          TextField(
+            controller: _name,
+            decoration: const InputDecoration(hintText: 'Product name'),
+          ),
           TextField(
             controller: _price,
             keyboardType: TextInputType.number,
@@ -609,8 +641,14 @@ class _EditProfileSheetState extends State<EditProfileSheet> {
         const SheetHandle(),
         Text('Edit profile', style: BambooType.display(22, colors.ink)),
         const SizedBox(height: 10),
-        TextField(controller: _name, decoration: const InputDecoration(hintText: 'Name')),
-        TextField(controller: _bio, decoration: const InputDecoration(hintText: 'Bio')),
+        TextField(
+          controller: _name,
+          decoration: const InputDecoration(hintText: 'Name'),
+        ),
+        TextField(
+          controller: _bio,
+          decoration: const InputDecoration(hintText: 'Bio'),
+        ),
         const SizedBox(height: 8),
         AppButton(
           label: 'Save changes',

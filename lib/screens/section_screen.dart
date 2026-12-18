@@ -4,6 +4,7 @@ import '../data/demo_data.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common.dart';
+import '../widgets/loop_icon.dart';
 
 class SectionScreen extends StatelessWidget {
   const SectionScreen({required this.sectionId, super.key});
@@ -42,14 +43,14 @@ class SectionScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(item.title, style: BambooType.body(15, colors.ink, weight: FontWeight.w700)),
-                      Text(item.detail, style: BambooType.body(12, colors.muted)),
+                      Text(item.detail, style: BambooType.body(13, colors.muted)),
                     ],
                   ),
                 ),
                 Pressable(
                   onTap: () {
                     final wasOn = state.toggleSection(section.id, index);
-                    showToast(context, wasOn ? 'Removed' : section.doneLabel.replaceAll(' ✓', ''));
+                    showToast(context, wasOn ? 'Removed' : section.doneLabel);
                   },
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -57,9 +58,15 @@ class SectionScreen extends StatelessWidget {
                       color: on ? colors.lime : colors.green,
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: Text(
-                      on ? section.doneLabel : section.action,
-                      style: BambooType.body(13, on ? colors.dark : Colors.white, weight: FontWeight.w700),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (on) ...[LoopIcon('check', size: 14, color: colors.dark), const SizedBox(width: 4)],
+                        Text(
+                          on ? section.doneLabel : section.action,
+                          style: BambooType.body(13, on ? colors.dark : Colors.white, weight: FontWeight.w700),
+                        ),
+                      ],
                     ),
                   ),
                 ),

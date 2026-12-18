@@ -135,17 +135,19 @@ class _SearchScreenState extends State<SearchScreen> {
                     const SizedBox(height: 8),
                     _PostGrid(posts: posts),
                   ] else if (products.isEmpty && posts.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 26),
-                      child: Text(
-                        'Nothing found for "$term". Try another word.',
-                        textAlign: TextAlign.center,
-                        style: BambooType.body(14, colors.muted),
-                      ),
+                    EmptyState(
+                      icon: 'search',
+                      title: 'Nothing found',
+                      message: 'No products or posts match "$term". Try another word.',
+                      action: 'Clear search',
+                      onAction: () => setState(_query.clear),
                     )
                   else ...[
                     if (products.isNotEmpty) ...[
-                      Text('Products (${products.length})', style: BambooType.body(16, colors.ink, weight: FontWeight.w700)),
+                      Text(
+                        'Products (${products.length})',
+                        style: BambooType.body(16, colors.ink, weight: FontWeight.w700),
+                      ),
                       const SizedBox(height: 8),
                       for (final product in products) _ProductRow(product: product),
                     ],
@@ -199,7 +201,7 @@ class _PostGrid extends StatelessWidget {
                     children: [
                       const LoopIcon('heart', size: 13, color: Colors.white, filled: true),
                       const SizedBox(width: 3),
-                      Text('${post.likes}', style: BambooType.body(11, Colors.white, weight: FontWeight.w600)),
+                      Text('${post.likes}', style: BambooType.body(12, Colors.white, weight: FontWeight.w600)),
                     ],
                   ),
                 ),
@@ -228,7 +230,11 @@ class _ProductRow extends StatelessWidget {
         children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(14),
-            child: SizedBox(width: 58, height: 58, child: ArtOrPhoto(seed: product.artIndex, photo: product.photo)),
+            child: SizedBox(
+              width: 58,
+              height: 58,
+              child: ArtOrPhoto(seed: product.artIndex, photo: product.photo, asset: product.asset),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -236,12 +242,11 @@ class _ProductRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(product.name, style: BambooType.body(14, colors.ink, weight: FontWeight.w700)),
-                Text('${product.category}, by ${product.seller}', style: BambooType.body(12, colors.muted)),
+                Text('${product.category}, by ${product.seller}', style: BambooType.body(13, colors.muted)),
                 Text(inr(product.price), style: BambooType.body(14, colors.ink, weight: FontWeight.w700)),
               ],
             ),
           ),
-          ProductCartControl(productId: product.id),
         ],
       ),
     );
